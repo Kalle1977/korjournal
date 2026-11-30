@@ -1,80 +1,848 @@
-<body><!DOCTYPE html>
+<!doctype html>
 <html lang="sv">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Min Körjournal</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173b5e">
+<title>Körjournal GPS – Plus</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{--navy:#173b5e;--blue:#24649a;--bg:#f3f6f9;--line:#dce3ea;--muted:#627386}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:16px system-ui,-apple-system,Segoe UI,sans-serif;color:#172534}
+header{background:var(--navy);color:white;padding:20px 16px}
+header h1{margin:0;font-size:23px}
+header p{margin:5px 0 0;color:#d8e6f3;font-size:13px}
+main{max-width:800px;margin:auto;padding:14px 12px 40px}
+.card{background:white;border:1px solid var(--line);border-radius:15px;padding:16px;margin:0 0 13px;box-shadow:0 2px 8px #173b5e0b}
+h2{font-size:17px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{margin:0 0 11px}
+label{display:block;font-size:13px;font-weight:650;margin:0 0 5px;color:#31475b}
+input,select,textarea{width:100%;border:1px solid #cbd5df;border-radius:9px;padding:12px;font:inherit;background:#fff;color:#172534;min-height:45px}
+textarea{min-height:70px}
+button{border:0;border-radius:10px;padding:12px 14px;font:700 14px system-ui;cursor:pointer}
+.primary{background:var(--blue);color:white}
+.secondary{background:#e9f0f6;color:#173b5e}
+.danger{background:#fce9e8;color:#9e2822}
+.startstop{width:100%;font-size:17px;min-height:56px}
+.status{padding:10px 12px;border-radius:9px;background:#edf4fa;color:#214d70;font-size:13px;margin-bottom:12px}
+.trip{border:1px solid var(--line);border-radius:10px;padding:12px;margin:9px 0}
+.trip strong{display:block}
+.trip small{color:var(--muted)}
+.trip .actions{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+.trip .actions button{padding:8px 10px;font-size:12px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kpi{background:#f2f6fa;border-radius:10px;padding:11px}
+.kpi b{font-size:19px;display:block}
+.kpi span{font-size:11px;color:var(--muted)}
+.rowbuttons{display:flex;gap:8px;flex-wrap:wrap}
+.rowbuttons button{flex:1}
+.note{font-size:12px;color:var(--muted);line-height:1.45}
+.hidden{display:none!important}
+@media(max-width:500px){
+.grid{grid-template-columns:1fr}
+.kpis{grid-template-columns:repeat(2,1fr)}
+.card{padding:14px}
+}
+@media print{
+header,.noprint,button{display:none!important}
+body{background:white}
+main{max-width:none;padding:0}
+.card{box-shadow:none;break-inside:avoid}
+.trip{break-inside:avoid}
+}
+</style>
 </head>
 <body>
-<div class="app">
-  <header>
-    <h1>🚗 Min Körjournal</h1>
-    <p>Din digitala körjournal</p>
-  </header>
 
-  <section class="panel">
-    <h2>Registrera resa</h2>
-      <form id="tripForm" onsubmit="return false;">
-      <input type="hidden" id="editId">
+<header>
+<h1>🚗 Körjournal GPS</h1>
+<p>Plusversion · flera tjänstebilar · månadsrapport · säkerhetskopia</p>
+</header>
 
-      <label>Datum</label>
-      <input type="date" id="date" required>
+<main>
 
-      <label>Från</label>
-      <input type="text" id="from" required>
-      <button type="button" id="gpsStart" class="secondary">Hämta GPS vid start</button>
-
-      <label>Till</label>
-      <input type="text" id="to" required>
-      <button type="button" id="gpsEnd" class="secondary">Hämta GPS vid slut</button>
-
-      <label>Syfte</label>
-      <input type="text" id="purpose">
-
-      <div class="two">
-        <div>
-          <label>Km start</label>
-          <input type="number" id="kmStart" min="0" step="0.1" required>
-        </div>
-        <div>
-          <label>Km slut</label>
-          <input type="number" id="kmEnd" min="0" step="0.1" required>
-        </div>
-      </div>
-
-      <label>Tjänst / Privat</label>
-      <select id="type">
-        <option value="Tjänst">Tjänst</option>
-        <option value="Privat">Privat</option>
-      </select>
-
-      <button type="submit" id="saveBtn">Spara resa</button>
-      <button type="button" id="cancelBtn" class="secondary" hidden>Avbryt</button>
-    </form>
-  </section>
-
-  <section class="panel">
-    <h2>Resestatistik</h2>
-    <div class="odometer">
-      <span>Bilens senaste mätarställning</span>
-      <strong id="currentOdometer">0 km</strong>
-    </div>
-    <div class="stats">
-      <div><strong id="totalTrips">0</strong><span>Resor</span></div>
-      <div><strong id="totalKm">0</strong><span>Körda km</span></div>
-      <div><strong id="serviceKm">0</strong><span>Tjänstekm</span></div>
-    </div>
-    <button type="button" id="exportBtn">Exportera till Excel</button>
-  </section>
-
-  <section class="panel">
-    <h2>Registrerade resor</h2>
-    <div id="tripList"></div>
-  </section>
+<section class="card">
+<h2>1. Företag, fordon och förare</h2>
+<div class="field">
+<label>Företagsnamn</label>
+<input id="companyName" placeholder="Företagets namn">
 </div>
+<div class="field">
+<label>Aktivt fordon</label>
+<select id="vehicleSelect" onchange="selectVehicle()"></select>
+</div>
+<div class="grid">
+<div class="field">
+<label>Registreringsnummer</label>
+<input id="reg" placeholder="ABC123">
+</div>
+<div class="field">
+<label>Bil / modell</label>
+<input id="car" placeholder="Bilmodell">
+</div>
+<div class="field">
+<label>Förare</label>
+<input id="driver" placeholder="Karl Dalholm">
+</div>
+<div class="field">
+<label>Mätarställning vid årets början (km)</label>
+<input id="yearStart" type="number" min="0" step="1">
+</div>
+<div class="field">
+<label>Mätarställning vid årets slut (km)</label>
+<input id="yearEnd" type="number" min="0" step="1">
+</div>
+</div>
+<div class="rowbuttons noprint">
+<button class="primary" onclick="saveVehicle()">Spara företags- och fordonsuppgifter</button>
+<button class="secondary" onclick="addVehicle()">+ Lägg till fordon</button>
+<button class="danger" onclick="removeVehicle()">Ta bort aktivt fordon</button>
+</div>
+<p class="note">Varje resa kopplas till det fordon som är valt när resan startas.</p>
+</section>
 
-<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
-<script src="script.js"></script>
+<section class="card">
+<h2>2. Pågående resa</h2>
+<div id="status" class="status">Ingen resa pågår. Tryck på STARTA när resan börjar.</div>
+<div class="field">
+<label>Mätarställning vid start (km)</label>
+<input id="odoStart" type="number" min="0" step="1" placeholder="Ange mätarställning första gången">
+<p class="note">Fylls automatiskt med slutmätarställningen från senaste resan med samma bil. Kontrollera värdet och ändra vid behov.</p>
+</div>
+<button id="startBtn" class="primary startstop noprint" onclick="startTrip()">▶ STARTA RESA – hämta GPS-position</button>
+<div id="finishArea" class="hidden">
+<div class="field" style="margin-top:12px">
+<label>Mätarställning vid slut (km)</label>
+<input id="odoEnd" type="number" min="0" step="1" placeholder="Läs av bilens mätare">
+</div>
+<button class="danger startstop noprint" onclick="finishTrip()">■ AVSLUTA RESA – hämta GPS-position</button>
+</div>
+<p class="note">Position hämtas vid knapptryckning. Tillåt platsåtkomst. Adress hämtas via OpenStreetMap och ska kontrolleras. GPS i denna webbversion registrerar inte resan i bakgrunden.</p>
+</section>
+
+<section class="card">
+<h2>3. Resans uppgifter</h2>
+<div class="grid">
+<div class="field">
+<label>Typ av resa</label>
+<select id="kind">
+<option>Tjänsteresa</option>
+<option>Privat resa</option>
+<option>Resa till/från arbetet</option>
+</select>
+</div>
+<div class="field">
+<label>Ärende / syfte</label>
+<input id="purpose" placeholder="Ex. kundbesök, projektmöte">
+</div>
+<div class="field">
+<label>Företag jag besöker</label>
+<input id="visitedCompany" placeholder="Företag eller besöksmål">
+</div>
+<div class="field">
+<label>Kontaktperson</label>
+<input id="contactPerson" placeholder="Namn på kontaktperson">
+</div>
+<div class="field">
+<label>Förare (om annan)</label>
+<input id="tripDriver" placeholder="Valfritt">
+</div>
+</div>
+<div class="field">
+<label>Anteckningar (t.ex. avvikelse eller kompletterande uppgift)</label>
+<textarea id="notes"></textarea>
+</div>
+<button class="primary noprint" style="width:100%" onclick="saveTrip()">Spara resa i journalen</button>
+</section>
+
+<section class="card">
+<h2>4. Månads- och årsrapport</h2>
+<div class="grid">
+<div class="field">
+<label>År</label>
+<select id="yearFilter" onchange="render()"></select>
+</div>
+<div class="field">
+<label>Månad</label>
+<select id="monthFilter" onchange="render()">
+<option value="all">Hela året</option>
+<option value="01">Januari</option>
+<option value="02">Februari</option>
+<option value="03">Mars</option>
+<option value="04">April</option>
+<option value="05">Maj</option>
+<option value="06">Juni</option>
+<option value="07">Juli</option>
+<option value="08">Augusti</option>
+<option value="09">September</option>
+<option value="10">Oktober</option>
+<option value="11">November</option>
+<option value="12">December</option>
+</select>
+</div>
+</div>
+<div class="kpis">
+<div class="kpi"><b id="count">0</b><span>Resor</span></div>
+<div class="kpi"><b id="workKm">0</b><span>Tjänstekm</span></div>
+<div class="kpi"><b id="privateKm">0</b><span>Privat km</span></div>
+<div class="kpi"><b id="totalKm">0</b><span>Totalt km</span></div>
+</div>
+<div id="reportCaption" class="note" style="margin:12px 0 4px"></div>
+<div id="trips"></div>
+<div class="rowbuttons noprint">
+<button class="secondary" onclick="exportXlsx()">Exportera Excel (.xlsx)</button>
+<button class="secondary" onclick="window.print()">Spara rapport som PDF</button>
+</div>
+<p class="note">PDF skapas via webbläsarens utskriftsfunktion: välj ”Spara som PDF”. Rapporten följer valt år/månad och innehåller resorna som visas.</p>
+</section>
+
+<section class="card">
+<h2>5. Säkerhetskopia och återställning</h2>
+<div class="rowbuttons noprint">
+<button class="primary" onclick="backup()">Ladda ner säkerhetskopia</button>
+<button class="secondary" onclick="$('restoreFile').click()">Återställ från fil</button>
+<input id="restoreFile" class="hidden" type="file" accept="application/json" onchange="restoreBackup(event)">
+</div>
+<p id="backupStatus" class="note">Säkerhetskopian innehåller fordon, resor och eventuell pågående resa. Spara filen på en säker plats och gör backup regelbundet.</p>
+<p class="note"><b>Om molnsynk:</b> Den här versionen har lokal lagring och filbaserad backup. Automatisk molnsynk mellan telefoner kräver en publicerad tjänst med server/databas och inloggning; det ingår inte i denna fristående fil.</p>
+</section>
+
+<section class="card">
+<h2>Viktigt om Skatteverkets krav</h2>
+<p class="note">Journalen hjälper dig att dokumentera registreringsnummer, datum, mätarställning vid start/slut, körsträcka, start-/slutadress, syfte, besökta företag/personer och anteckningar. Kontrollera att uppgifterna är riktiga och kompletta. GPS-adress ersätter inte mätarställning eller resans syfte. Detta är ett hjälpmedel, inte en certifierad eller av Skatteverket godkänd tjänst.</p>
+</section>
+
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const KEY='kj_plus_v2';
+
+let db=JSON.parse(localStorage.getItem(KEY)||'null')||{
+vehicles:[],
+trips:[],
+pending:null,
+activeId:null
+};
+
+function uid(){
+return 'v'+Date.now()+Math.random().toString(16).slice(2,6);
+}
+
+function persist(){
+localStorage.setItem(KEY,JSON.stringify(db));
+}
+
+function active(){
+return db.vehicles.find(v=>v.id===db.activeId);
+}
+
+function latestOdometer(vehicleId){
+let trips=db.trips.filter(t=>
+t.vehicleId===vehicleId &&
+t.endOdo!==null &&
+t.endOdo!==undefined &&
+t.endOdo!=='' &&
+Number.isFinite(Number(t.endOdo))
+);
+trips.sort((a,b)=>
+String(b.endTime||b.startTime||'').localeCompare(String(a.endTime||a.startTime||''))
+);
+return trips.length?Number(trips[0].endOdo):null;
+}
+
+function fillStartOdometer(){
+if(db.pending)return;
+let last=latestOdometer(db.activeId);
+if(last!==null){
+$('odoStart').value=String(last);
+$('odoStart').placeholder='Hämtad från senaste resan – ändra vid behov';
+}else{
+$('odoStart').value='';
+$('odoStart').placeholder='Ange mätarställning första gången';
+}
+}
+
+function init(){
+let changed=false;
+
+db.trips.forEach(t=>{
+if(t.visitedCompany===undefined||t.visitedCompany===null||t.visitedCompany===''){
+if(t.visited)t.visitedCompany=t.visited;
+changed=true;
+}
+if(t.contactPerson===undefined){
+t.contactPerson='';
+changed=true;
+}
+});
+
+if(!db.companyName)db.companyName='';
+
+if(!db.vehicles.length){
+let v={
+id:uid(),
+reg:'',
+car:'',
+driver:'Karl Dalholm',
+yearStart:'',
+yearEnd:''
+};
+db.vehicles.push(v);
+db.activeId=v.id;
+changed=true;
+}
+
+db.vehicles.forEach(v=>{
+if(!String(v.driver||'').trim()){
+v.driver='Karl Dalholm';
+changed=true;
+}
+});
+
+if(changed)persist();
+
+$('companyName').value=db.companyName||'';
+populateVehicles();
+loadVehicle();
+
+if(db.pending){
+$('odoStart').value=db.pending.startOdo??'';
+$('odoEnd').value=db.pending.endOdo??'';
+}else{
+fillStartOdometer();
+}
+
+updateStatus();
+render();
+}
+
+function populateVehicles(){
+let s=$('vehicleSelect');
+s.innerHTML=db.vehicles.map(v=>
+`<option value="${v.id}">${esc(v.reg||'Nytt fordon')} ${v.car?'– '+esc(v.car):''}</option>`
+).join('');
+s.value=db.activeId;
+}
+
+function selectVehicle(){
+if(db.pending){
+alert('Avsluta eller spara pågående resa innan du byter fordon.');
+populateVehicles();
+return;
+}
+db.activeId=$('vehicleSelect').value;
+persist();
+loadVehicle();
+fillStartOdometer();
+render();
+}
+
+function loadVehicle(){
+let v=active();
+if(!v)return;
+['reg','car','driver','yearStart','yearEnd'].forEach(k=>
+$(k).value=v[k]??''
+);
+}
+
+function saveVehicle(){
+let v=active();
+if(!v)return;
+db.companyName=$('companyName').value.trim();
+['reg','car','driver','yearStart','yearEnd'].forEach(k=>
+v[k]=$(k).value.trim()
+);
+persist();
+populateVehicles();
+$('backupStatus').textContent='Fordonsuppgifter sparade.';
+}
+
+function addVehicle(){
+if(db.pending)return alert('Avsluta pågående resa först.');
+let name=prompt('Ange registreringsnummer för nytt fordon:');
+if(name===null)return;
+
+let v={
+id:uid(),
+reg:name.trim().toUpperCase(),
+car:'',
+driver:'Karl Dalholm',
+yearStart:'',
+yearEnd:''
+};
+
+db.vehicles.push(v);
+db.activeId=v.id;
+persist();
+populateVehicles();
+loadVehicle();
+fillStartOdometer();
+render();
+}
+
+function removeVehicle(){
+if(db.pending)return alert('Avsluta pågående resa först.');
+if(db.vehicles.length===1)return alert('Minst ett fordon måste finnas kvar.');
+
+if(!confirm('Ta bort fordonet? Resor som redan registrerats finns kvar i journalen.'))return;
+
+db.vehicles=db.vehicles.filter(v=>v.id!==db.activeId);
+db.activeId=db.vehicles[0].id;
+persist();
+populateVehicles();
+loadVehicle();
+fillStartOdometer();
+render();
+}
+
+function gps(){
+return new Promise((resolve,reject)=>{
+if(!navigator.geolocation)
+return reject(new Error('GPS stöds inte i webbläsaren.'));
+
+navigator.geolocation.getCurrentPosition(
+p=>resolve({
+lat:p.coords.latitude,
+lon:p.coords.longitude,
+accuracy:Math.round(p.coords.accuracy),
+time:new Date().toISOString()
+}),
+e=>reject(new Error(e.message)),
+{
+enableHighAccuracy:true,
+timeout:20000,
+maximumAge:0
+}
+);
+});
+}
+
+async function address(p){
+try{
+let r=await fetch(
+`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${p.lat}&lon=${p.lon}`,
+{headers:{'Accept-Language':'sv'}}
+);
+if(!r.ok)throw 0;
+let j=await r.json();
+return j.display_name||`${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
+}catch(e){
+return `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)} (adress kunde inte hämtas)`;
+}
+}
+
+function fmt(s){
+return new Date(s).toLocaleString('sv-SE');
+}
+
+async function startTrip(){
+if(db.pending)return alert('En resa pågår redan.');
+
+let raw=$('odoStart').value.trim();
+let odo=raw===''?null:Number(raw);
+
+if(odo===null||!Number.isFinite(odo)||odo<0)
+return alert('Ange bilens mätarställning vid start innan du startar resan.');
+
+if(!active().reg&&!confirm('Registreringsnummer saknas. Starta ändå?'))
+return;
+
+try{
+let p=await gps();
+
+db.pending={
+vehicleId:db.activeId,
+vehicleReg:active().reg,
+driver:active().driver,
+start:p,
+startAddress:`${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`,
+startOdo:odo
+};
+
+persist();
+updateStatus();
+
+alert('GPS-position och mätarställning har sparats. Adressen hämtas i bakgrunden.');
+
+address(p).then(a=>{
+if(db.pending&&db.pending.start.time===p.time){
+db.pending.startAddress=a;
+persist();
+updateStatus();
+}
+});
+
+}catch(e){
+alert('Kunde inte hämta GPS: '+e.message+'. Kontrollera platsbehörighet och HTTPS.');
+}
+}
+
+async function finishTrip(){
+if(!db.pending)return;
+
+let raw=$('odoEnd').value.trim();
+let odo=raw===''?null:Number(raw);
+
+if(odo===null||!Number.isFinite(odo)||odo<0)
+return alert('Ange bilens mätarställning vid slut innan du avslutar resan.');
+
+if(odo<Number(db.pending.startOdo))
+return alert('Slutmätarställningen kan inte vara lägre än startmätarställningen.');
+
+try{
+let p=await gps();
+
+db.pending.end=p;
+db.pending.endAddress=`${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
+db.pending.endOdo=odo;
+db.pending.finishedAt=p.time;
+
+persist();
+updateStatus();
+
+alert('Slutposition och mätarställning har sparats. Adressen hämtas i bakgrunden. Komplettera uppgifterna och spara resan.');
+
+address(p).then(a=>{
+if(db.pending&&db.pending.finishedAt===p.time){
+db.pending.endAddress=a;
+persist();
+updateStatus();
+}
+});
+
+}catch(e){
+alert('Kunde inte hämta GPS: '+e.message);
+}
+}
+
+function updateStatus(){
+let p=db.pending;
+
+if(p){
+$('status').textContent=p.end?
+'Resan är avslutad – komplettera uppgifterna och spara.':
+'Resa pågår sedan '+fmt(p.start.time)+'. '+p.vehicleReg+' · '+p.startAddress;
+
+$('startBtn').classList.add('hidden');
+$('finishArea').classList.toggle('hidden',!!p.end);
+
+}else{
+$('status').textContent='Ingen resa pågår. Aktivt fordon: '+(active()?.reg||'ej angivet');
+$('startBtn').classList.remove('hidden');
+$('finishArea').classList.add('hidden');
+}
+}
+
+function saveTrip(){
+let p=db.pending;
+
+if(!p||!p.end)
+return alert('Starta och avsluta resan med GPS först.');
+
+if(p.startOdo===null||p.endOdo===null)
+return alert('Start- och slutmätarställning måste anges innan resan sparas.');
+
+let km=p.endOdo-p.startOdo;
+
+if(km<0)
+return alert('Slutmätarställningen kan inte vara lägre än startmätarställningen.');
+
+db.trips.push({
+id:Date.now(),
+vehicleId:p.vehicleId,
+reg:p.vehicleReg,
+driver:$('tripDriver').value||p.driver,
+date:p.start.time.slice(0,10),
+startTime:p.start.time,
+endTime:p.finishedAt,
+startAddress:p.startAddress,
+endAddress:p.endAddress,
+startLat:p.start.lat,
+startLon:p.start.lon,
+endLat:p.end.lat,
+endLon:p.end.lon,
+startAccuracy:p.start.accuracy,
+endAccuracy:p.end.accuracy,
+startOdo:p.startOdo,
+endOdo:p.endOdo,
+km,
+kind:$('kind').value,
+purpose:$('purpose').value,
+visitedCompany:$('visitedCompany').value,
+contactPerson:$('contactPerson').value,
+visited:$('visitedCompany').value,
+notes:$('notes').value
+});
+
+db.pending=null;
+persist();
+
+['purpose','visitedCompany','contactPerson','tripDriver','notes','odoEnd'].forEach(k=>
+$(k).value=''
+);
+
+fillStartOdometer();
+updateStatus();
+render();
+}
+
+function esc(s){
+return String(s??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;',
+'<':'&lt;',
+'>':'&gt;',
+'"':'&quot;',
+"'":'&#39;'
+}[c]));
+}
+
+function filtered(){
+let y=Number($('yearFilter').value)||new Date().getFullYear();
+let m=$('monthFilter').value;
+
+return db.trips.filter(t=>
+t.date.slice(0,4)==y &&
+(m==='all'||t.date.slice(5,7)===m)
+).sort((a,b)=>a.startTime.localeCompare(b.startTime));
+}
+
+function render(){
+let years=[
+...new Set([
+new Date().getFullYear(),
+...db.trips.map(t=>Number(t.date.slice(0,4)))
+])
+].sort((a,b)=>b-a);
+
+let old=$('yearFilter').value;
+
+$('yearFilter').innerHTML=years.map(y=>
+`<option value="${y}">${y}</option>`
+).join('');
+
+if(years.includes(Number(old)))$('yearFilter').value=old;
+
+let list=filtered();
+
+let sum=k=>list.filter(t=>k(t)).reduce((s,t)=>s+(Number(t.km)||0),0);
+
+let work=sum(t=>t.kind==='Tjänsteresa');
+let priv=sum(t=>t.kind!=='Tjänsteresa');
+let total=sum(()=>true);
+
+$('count').textContent=list.length;
+$('workKm').textContent=work.toLocaleString('sv-SE');
+$('privateKm').textContent=priv.toLocaleString('sv-SE');
+$('totalKm').textContent=total.toLocaleString('sv-SE');
+
+$('reportCaption').textContent=
+`Rapport: ${$('monthFilter').selectedOptions[0].text} ${$('yearFilter').value} · ${list.length} resor`;
+
+let names=Object.fromEntries(db.vehicles.map(v=>[v.id,v.reg]));
+
+$('trips').innerHTML=list.length?
+list.slice().reverse().map(t=>`
+<div class="trip">
+<strong>${t.date} · ${esc(t.reg||names[t.vehicleId]||'Fordon')} · ${esc(t.kind)} · ${t.km===null?'km saknas':t.km+' km'}</strong>
+<small>${fmt(t.startTime)} – ${fmt(t.endTime)}</small>
+<p>${esc(t.startAddress)}<br>↓<br>${esc(t.endAddress)}</p>
+<small>
+Mätare: ${t.startOdo??'–'} → ${t.endOdo??'–'}
+· Syfte: ${esc(t.purpose||'Ej ifyllt')}
+· Företag: ${esc(t.visitedCompany??t.visited??'–')}
+· Kontaktperson: ${esc(t.contactPerson||'–')}
+· Förare: ${esc(t.driver||'–')}
+</small>
+<div class="actions noprint">
+<button class="secondary" onclick="editTrip(${t.id})">Redigera uppgifter</button>
+<button class="danger" onclick="deleteTrip(${t.id})">Ta bort</button>
+</div>
+</div>
+`).join(''):
+'<p class="note">Inga resor för vald period.</p>';
+}
+
+function editTrip(id){
+let t=db.trips.find(x=>x.id===id);
+
+let p=prompt('Ärende/syfte:',t.purpose||'');
+if(p===null)return;
+t.purpose=p;
+
+let v=prompt('Företag jag besöker:',t.visitedCompany??t.visited??'');
+if(v===null)return;
+t.visitedCompany=v;
+t.visited=v;
+
+let c=prompt('Kontaktperson:',t.contactPerson||'');
+if(c===null)return;
+t.contactPerson=c;
+
+let n=prompt('Anteckningar:',t.notes||'');
+if(n===null)return;
+t.notes=n;
+
+persist();
+render();
+}
+
+function deleteTrip(id){
+if(confirm('Ta bort resan permanent från den här enheten?')){
+db.trips=db.trips.filter(t=>t.id!==id);
+persist();
+render();
+}
+}
+
+function exportXlsx(){
+let list=filtered();
+
+if(!list.length)
+return alert('Inga resor att exportera för vald period.');
+
+if(typeof XLSX==='undefined')
+return alert('Excel-exporten kräver internetanslutning. Använd PDF eller säkerhetskopia.');
+
+let rows=list.map(t=>({
+'Datum':t.date,
+'Registreringsnummer':t.reg,
+'Förare':t.driver,
+'Typ av resa':t.kind,
+'Starttid':fmt(t.startTime),
+'Sluttid':fmt(t.endTime),
+'Startadress':t.startAddress,
+'Slutadress':t.endAddress,
+'Mätarställning start km':t.startOdo,
+'Mätarställning slut km':t.endOdo,
+'Körsträcka km':t.km,
+'Ärende/syfte':t.purpose,
+'Företag jag besöker':t.visitedCompany??t.visited??'',
+'Kontaktperson':t.contactPerson||'',
+'Anteckningar':t.notes,
+'Start latitud':t.startLat,
+'Start longitud':t.startLon,
+'Slut latitud':t.endLat,
+'Slut longitud':t.endLon,
+'GPS-noggrannhet start m':t.startAccuracy,
+'GPS-noggrannhet slut m':t.endAccuracy
+}));
+
+let wb=XLSX.utils.book_new();
+
+XLSX.utils.book_append_sheet(
+wb,
+XLSX.utils.json_to_sheet(rows),
+'Körjournal'
+);
+
+let meta=db.vehicles.map(v=>({
+'Registreringsnummer':v.reg,
+'Bil/modell':v.car,
+'Förare':v.driver,
+'Företagsnamn':db.companyName||'',
+'Mätarställning årets början':v.yearStart,
+'Mätarställning årets slut':v.yearEnd
+}));
+
+XLSX.utils.book_append_sheet(
+wb,
+XLSX.utils.json_to_sheet(meta),
+'Fordon'
+);
+
+XLSX.writeFile(
+wb,
+`korjournal_${$('yearFilter').value}_${$('monthFilter').value}.xlsx`
+);
+}
+
+function backup(){
+let blob=new Blob([
+JSON.stringify({
+format:'korjournal-gps-backup-v2',
+created:new Date().toISOString(),
+data:db
+},null,2)
+],{type:'application/json'});
+
+let u=URL.createObjectURL(blob);
+let a=document.createElement('a');
+
+a.href=u;
+a.download='korjournal_sakerhetskopia_'+new Date().toISOString().slice(0,10)+'.json';
+
+document.body.appendChild(a);
+a.click();
+a.remove();
+
+setTimeout(()=>URL.revokeObjectURL(u),1500);
+
+$('backupStatus').textContent=
+'Säkerhetskopian har skickats till webbläsarens nedladdningar. Kontrollera att filen sparats.';
+}
+
+function restoreBackup(e){
+let f=e.target.files[0];
+if(!f)return;
+
+let r=new FileReader();
+
+r.onload=()=>{
+try{
+let obj=JSON.parse(r.result);
+let d=obj.data;
+
+if(!d||!Array.isArray(d.vehicles)||!Array.isArray(d.trips))
+throw 0;
+
+if(!confirm('Återställning ersätter nuvarande data på den här enheten. Fortsätta?'))
+return;
+
+db=d;
+db.companyName=db.companyName||'';
+
+persist();
+
+$('companyName').value=db.companyName;
+
+populateVehicles();
+loadVehicle();
+updateStatus();
+render();
+
+$('backupStatus').textContent='Säkerhetskopian återställd.';
+
+}catch(err){
+alert('Filen verkar inte vara en giltig körjournalssäkerhetskopia.');
+}
+};
+
+r.readAsText(f);
+e.target.value='';
+}
+
+// Gör funktionerna tillgängliga för knapparnas onclick.
+Object.assign(window,{
+$: $,
+selectVehicle,
+saveVehicle,
+addVehicle,
+removeVehicle,
+startTrip,
+finishTrip,
+saveTrip,
+render,
+editTrip,
+deleteTrip,
+exportXlsx,
+backup,
+restoreBackup
+});
+
+init();
+</script>
 </body>
 </html>
